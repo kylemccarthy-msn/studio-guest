@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src https://vdo.ninja; img-src 'self' data:; media-src 'self' blob: data:; style-src 'self'; script-src 'self'; connect-src 'self' wss://wss.vdo.ninja https://turnservers.vdo.ninja">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light">
+<title>Studio</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="guest.css">
+</head>
+<body data-screen="boot">
+
+<!-- Icons: one sprite, referenced with <use>. 24 viewBox, 1.5 px stroke (set in guest.css). -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></symbol>
+  <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M15 9.3V6a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 4.6 2.5M5.5 11.5a6.5 6.5 0 0 0 10.2 5.3M18.5 11.5a6.4 6.4 0 0 1-.6 2.7M12 18v3M8.5 21h7M4 4l16 16"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="m15.5 11 5-3v8l-5-3"/></symbol>
+  <symbol id="i-cam-off" viewBox="0 0 24 24"><path d="M10 6.5h3a2.5 2.5 0 0 1 2.5 2.5v2.2M15.5 15.5v.5a2.5 2.5 0 0 1-2.5 1.5H6A2.5 2.5 0 0 1 3.5 15V9a2.5 2.5 0 0 1 1.3-2.2M15.5 11l5-3v8l-3.6-2.1M4 4l16 16"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4ZM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.2a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.1.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.1.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.2a2 2 0 0 1 1 1.7V20a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.2a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.2a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-leave" viewBox="0 0 24 24"><path d="M2.5 14.2C7 10.3 17 10.3 21.5 14.2c.5.4.5 1.1.1 1.6l-1.6 2a1.2 1.2 0 0 1-1.4.3l-2.6-1.1a1.2 1.2 0 0 1-.7-1.1v-1.6a10 10 0 0 0-6.6 0v1.6c0 .5-.3.9-.7 1.1l-2.6 1.1a1.2 1.2 0 0 1-1.4-.3l-1.6-2c-.4-.5-.4-1.2.1-1.6Z"/></symbol>
+  <symbol id="i-wide" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="m15.5 11 5-3v8l-5-3"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+  <symbol id="i-frame" viewBox="0 0 24 24"><path d="M4 9V6.5A2.5 2.5 0 0 1 6.5 4H9M15 4h2.5A2.5 2.5 0 0 1 20 6.5V9M20 15v2.5a2.5 2.5 0 0 1-2.5 2.5H15M9 20H6.5A2.5 2.5 0 0 1 4 17.5V15"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.3v.1"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 24 24"><path d="M6 19v-3M12 19v-7M18 19V6"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+</svg>
+
+<a class="skip" href="#main" data-i18n="skip">Skip to main content</a>
+
+<main id="main" tabindex="-1">
+
+<!-- ───────── 1. Setup ───────── -->
+<section class="screen screen--welcome" id="screen-welcome" aria-labelledby="welcome-title" hidden>
+  <header class="top">
+    <div class="brandmark">
+      <span class="logo" data-role="logo" aria-hidden="true"></span>
+      <span class="brandname" data-role="brandname"></span>
+    </div>
+    <div class="langswitch" role="group" data-i18n-attr="aria-label:lang.label">
+      <button type="button" class="lang" data-lang="en" lang="en">EN</button>
+      <button type="button" class="lang" data-lang="ja" lang="ja">日本語</button>
+    </div>
+  </header>
+
+  <div class="setup">
+    <div class="setup__media">
+      <div class="frame" id="preview-frame">
+        <video id="preview" muted playsinline autoplay></video>
+        <div class="guide" id="guide" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div>
+        <div class="frame__note" id="preview-note" hidden>
+          <svg class="icon"><use href="#i-cam-off"/></svg>
+          <p id="preview-note-title"></p>
+        </div>
+      </div>
+      <div class="meterrow" id="meter-row">
+        <svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>
+        <div class="meter" id="meter" data-segments="24" role="img" data-i18n-attr="aria-label:meter.label"></div>
+        <span class="sr" id="meter-text" role="status"></span>
+      </div>
+    </div>
+
+    <form class="setup__side" id="join-form" novalidate autocomplete="off">
+      <h1 id="welcome-title"></h1>
+      <p class="intro" id="intro" hidden><span id="welcome-text"></span> <span id="instructions-text"></span></p>
+
+      <div class="alert" id="alert" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+        <div class="alert__text"><p class="alert__title" id="alert-title"></p><p class="alert__reason" id="alert-reason"></p></div>
+        <button type="button" class="btn btn--quiet" id="retry" data-i18n="retry" hidden>Try again</button>
+      </div>
+
+      <div class="fields">
+        <div class="field">
+          <label class="sr" for="name" data-i18n="name.label">Name</label>
+          <input id="name" name="name" type="text" maxlength="40" autocomplete="name" autocapitalize="words" enterkeyhint="done" data-i18n-attr="placeholder:name.placeholder" aria-describedby="name-error">
+          <p class="field__error" id="name-error" role="alert" hidden></p>
+        </div>
+        <div class="field field--select">
+          <label class="sr" for="cam" data-i18n="cam.label">Camera</label>
+          <svg class="icon field__ico" aria-hidden="true"><use href="#i-cam"/></svg>
+          <select id="cam" name="cam"></select>
+          <svg class="icon field__chev" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </div>
+        <div class="field field--select">
+          <label class="sr" for="mic" data-i18n="mic.label">Microphone</label>
+          <svg class="icon field__ico" aria-hidden="true"><use href="#i-mic"/></svg>
+          <select id="mic" name="mic"></select>
+          <svg class="icon field__chev" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </div>
+        <div class="speaker-row" id="spk-field">
+          <div class="field field--select" id="spk-pick">
+            <label class="sr" for="spk" id="spk-label" data-i18n="spk.label">Speaker</label>
+            <svg class="icon field__ico" aria-hidden="true"><use href="#i-speaker"/></svg>
+            <select id="spk" name="spk"></select>
+            <svg class="icon field__chev" aria-hidden="true"><use href="#i-chevron"/></svg>
+          </div>
+          <button type="button" class="btn btn--text" id="spk-test"><span id="spk-test-label" data-i18n="speaker.test">Test</span></button>
+        </div>
+      </div>
+
+      <button type="button" class="toggle-row" id="guide-toggle" role="switch" aria-checked="false">
+        <svg class="icon" aria-hidden="true"><use href="#i-frame"/></svg>
+        <span class="toggle-row__label" data-i18n="guide.label">Framing guide</span>
+        <span class="toggle" aria-hidden="true"></span>
+      </button>
+
+      <div class="join-wrap">
+        <button type="submit" class="btn btn--primary" id="join" data-i18n="join">Join</button>
+        <p class="notice" data-i18n="notice.record"></p>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- ───────── 2. Waiting ───────── -->
+<section class="screen screen--waiting" id="screen-waiting" aria-labelledby="wait-title" hidden>
+  <header class="top">
+    <div class="brandmark">
+      <span class="logo" data-role="logo" aria-hidden="true"></span>
+      <span class="brandname" data-role="brandname"></span>
+    </div>
+    <div class="langswitch" role="group" data-i18n-attr="aria-label:lang.label">
+      <button type="button" class="lang" data-lang="en" lang="en">EN</button>
+      <button type="button" class="lang" data-lang="ja" lang="ja">日本語</button>
+    </div>
+  </header>
+
+  <div class="setup setup--waiting">
+    <div class="setup__media">
+      <!-- the guest's own picture here is the held call frame, laid over this box (guest.js placeWaitFrame) -->
+      <div class="frame" id="wait-frame">
+        <div class="frame__note" id="wait-note" hidden>
+          <svg class="icon"><use href="#i-cam-off"/></svg>
+          <p id="wait-note-title"></p>
+        </div>
+      </div>
+      <div class="meterrow" id="wait-meter-row">
+        <svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>
+        <div class="meter" id="wait-meter" data-segments="24" role="img" data-i18n-attr="aria-label:meter.label"></div>
+      </div>
+    </div>
+
+    <div class="setup__side">
+      <h1 id="wait-title" data-i18n="wait.title">Waiting for the studio</h1>
+      <p class="muted-line" id="wait-back" role="status" hidden data-i18n="wait.back"></p>
+      <ul class="rows">
+        <li class="row" id="row-cam" data-state="ok">
+          <svg class="icon" aria-hidden="true"><use href="#i-cam"/></svg>
+          <span class="row__label" data-i18n="cam.label">Camera</span>
+          <span class="row__reason" id="chk-cam"></span>
+          <i class="dot" aria-hidden="true"></i>
+          <button type="button" class="btn btn--text row__fix" data-fix data-i18n="row.fix" hidden>Fix</button>
+        </li>
+        <li class="row" id="row-mic" data-state="ok">
+          <svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>
+          <span class="row__label" data-i18n="mic.label">Microphone</span>
+          <span class="row__reason" id="chk-mic"></span>
+          <i class="dot" aria-hidden="true"></i>
+          <button type="button" class="btn btn--text row__fix" data-fix data-i18n="row.fix" hidden>Fix</button>
+        </li>
+        <li class="row" id="chk-conn" data-state="wait">
+          <svg class="icon" aria-hidden="true"><use href="#i-signal"/></svg>
+          <span class="row__label" data-i18n="conn.label">Connection</span>
+          <span class="row__reason" id="chk-conn-text" role="status"></span>
+          <i class="dot" aria-hidden="true"></i>
+        </li>
+      </ul>
+      <p class="muted-line" id="wait-desk" role="status"></p>
+      <div class="btnrow">
+        <button type="button" class="btn btn--secondary" id="wait-equipment" data-i18n="wait.equipment">Equipment</button>
+        <button type="button" class="btn btn--secondary" id="wait-leave" data-i18n="wait.leave">Leave</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 3. Call ───────── -->
+<section class="screen screen--call" id="screen-call" aria-label="Call" inert aria-hidden="true">
+  <header class="callbar" id="callbar">
+    <div class="callbar__id">
+      <span class="logo" data-role="logo" aria-hidden="true"></span>
+      <p class="callbar__show" data-role="brandname"></p>
+      <span class="callbar__divider" aria-hidden="true"></span>
+      <span class="net" id="net" role="status"><span id="net-text"></span></span>
+      <span class="pill" id="rec-pill" role="status" hidden><i class="pill__dot" aria-hidden="true"></i><span id="rec-text"></span><span class="pill__time" id="rec-time"></span><span class="pill__hint" id="rec-hint"></span></span>
+    </div>
+    <div class="callbar__tools">
+      <div class="viewswitch" id="viewswitch" role="radiogroup" data-i18n-attr="aria-label:view.label" hidden>
+        <button type="button" class="viewswitch__btn" id="view-wide" role="radio" aria-checked="true" data-i18n-attr="aria-label:view.wide;title:view.wide"><svg class="icon"><use href="#i-wide"/></svg></button>
+        <button type="button" class="viewswitch__btn" id="view-grid" role="radio" aria-checked="false" data-i18n-attr="aria-label:view.grid;title:view.grid"><svg class="icon"><use href="#i-grid"/></svg></button>
+      </div>
+      <div class="langswitch" role="group" data-i18n-attr="aria-label:lang.label">
+        <button type="button" class="lang" data-lang="en" lang="en">EN</button>
+        <button type="button" class="lang" data-lang="ja" lang="ja">日本語</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="overlay__inner">
+      <p class="overlay__label" id="ov-label"></p>
+      <p class="overlay__num" id="ov-num" aria-hidden="true"></p>
+    </div>
+  </div>
+
+  <div class="stage" id="stage"></div>
+  <!-- Our own layer above the call frame: tile borders, name plates and meters at the positions we gave the frame. It never takes a click. -->
+  <div class="tiles" id="tiles" aria-hidden="true"></div>
+  <div class="callwarn" id="callwarn" role="alert" hidden>
+    <i class="callwarn__dot" aria-hidden="true"></i>
+    <span class="callwarn__text" id="callwarn-text" data-i18n="warn.mic"></span>
+    <button type="button" class="callwarn__btn" id="callwarn-fix" data-i18n="warn.settings"></button>
+  </div>
+
+  <footer class="controls">
+    <div class="controls__row">
+      <button type="button" class="ctl" id="ctl-mic" aria-pressed="false"><svg class="icon"><use id="ctl-mic-use" href="#i-mic"/></svg></button>
+      <button type="button" class="ctl" id="ctl-cam" aria-pressed="false"><svg class="icon"><use id="ctl-cam-use" href="#i-cam"/></svg></button>
+      <button type="button" class="ctl" id="ctl-settings" data-i18n-attr="aria-label:ctl.settings;title:ctl.settings"><svg class="icon"><use href="#i-settings"/></svg></button>
+      <button type="button" class="ctl ctl--leave" id="ctl-leave" data-i18n-attr="aria-label:ctl.leave;title:ctl.leave"><svg class="icon"><use href="#i-leave"/></svg></button>
+    </div>
+  </footer>
+</section>
+
+<!-- ───────── 4. Ended ───────── -->
+<section class="screen screen--ended" id="screen-ended" aria-labelledby="ended-title" hidden>
+  <header class="top">
+    <div class="brandmark">
+      <span class="logo" data-role="logo" aria-hidden="true"></span>
+      <span class="brandname" data-role="brandname"></span>
+    </div>
+    <div class="langswitch" role="group" data-i18n-attr="aria-label:lang.label">
+      <button type="button" class="lang" data-lang="en" lang="en">EN</button>
+      <button type="button" class="lang" data-lang="ja" lang="ja">日本語</button>
+    </div>
+  </header>
+  <div class="center">
+    <h1 id="ended-title" data-i18n="ended.title"></h1>
+    <p class="muted-line" data-i18n="ended.body"></p>
+    <button type="button" class="btn btn--secondary" id="rejoin" data-i18n="ended.rejoin"></button>
+  </div>
+</section>
+
+<!-- ───────── Link problems ───────── -->
+<section class="screen screen--invalid" id="screen-invalid" aria-labelledby="invalid-title" hidden>
+  <header class="top">
+    <div class="brandmark">
+      <span class="logo" data-role="logo" aria-hidden="true"></span>
+      <span class="brandname" data-role="brandname"></span>
+    </div>
+    <div class="langswitch" role="group" data-i18n-attr="aria-label:lang.label">
+      <button type="button" class="lang" data-lang="en" lang="en">EN</button>
+      <button type="button" class="lang" data-lang="ja" lang="ja">日本語</button>
+    </div>
+  </header>
+  <div class="center">
+    <h1 id="invalid-title" data-i18n="invalid.title"></h1>
+    <p class="muted-line" data-i18n="invalid.body"></p>
+  </div>
+</section>
+</main>
+
+<!-- Equipment (settings) and leave dialogs -->
+<dialog class="dialog" id="dlg-settings" aria-labelledby="dlg-settings-title">
+  <form method="dialog">
+    <h2 id="dlg-settings-title" data-i18n="settings.title"></h2>
+    <p class="muted-line" id="dlg-settings-loading" hidden data-i18n="settings.loading"></p>
+    <div class="fields">
+      <div class="field field--select"><label class="sr" for="s-cam" data-i18n="cam.label"></label><svg class="icon field__ico" aria-hidden="true"><use href="#i-cam"/></svg><select id="s-cam"></select><svg class="icon field__chev" aria-hidden="true"><use href="#i-chevron"/></svg></div>
+      <div class="field field--select"><label class="sr" for="s-mic" data-i18n="mic.label"></label><svg class="icon field__ico" aria-hidden="true"><use href="#i-mic"/></svg><select id="s-mic"></select><svg class="icon field__chev" aria-hidden="true"><use href="#i-chevron"/></svg></div>
+      <div class="speaker-row" id="s-spk-field">
+        <div class="field field--select"><label class="sr" for="s-spk" data-i18n="spk.label"></label><svg class="icon field__ico" aria-hidden="true"><use href="#i-speaker"/></svg><select id="s-spk"></select><svg class="icon field__chev" aria-hidden="true"><use href="#i-chevron"/></svg></div>
+        <button type="button" class="btn btn--text" id="s-spk-test"><span id="s-spk-test-label" data-i18n="speaker.test"></span></button>
+      </div>
+    </div>
+    <div class="meterrow" id="s-meter-row" hidden>
+      <svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>
+      <div class="meter" id="s-meter" data-segments="24" role="img" data-i18n-attr="aria-label:meter.label"></div>
+    </div>
+    <div class="dialog__actions"><button class="btn btn--primary" value="close" data-i18n="settings.close"></button></div>
+  </form>
+</dialog>
+<dialog class="dialog" id="dlg-leave" aria-labelledby="dlg-leave-title">
+  <form method="dialog">
+    <h2 id="dlg-leave-title" data-i18n="leave.title"></h2>
+    <p class="dialog__live" id="leave-live" hidden data-i18n="leave.live"></p>
+    <div class="dialog__actions">
+      <button class="btn btn--secondary" value="stay" data-i18n="leave.stay"></button>
+      <button class="btn btn--danger" value="leave" id="leave-confirm" data-i18n="leave.confirm"></button>
+    </div>
+  </form>
+</dialog>
+
+<p class="sr" id="sr-live" role="status" aria-live="polite"></p>
+<pre class="debug" id="debug" hidden></pre>
+
+<script src="guest-core.js"></script>
+<script src="guest-color.js"></script>
+<script src="guest-layout.js"></script>
+<script src="guest-i18n.js"></script>
+<script src="guest.js"></script>
+</body>
+</html>

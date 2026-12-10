@@ -1,0 +1,5 @@
+/*
+  Content-Security-Policy: default-src 'self'; frame-src https://vdo.ninja; img-src 'self' data:; media-src 'self' blob: data:; style-src 'self'; script-src 'self'; connect-src 'self' wss://wss.vdo.ninja https://turnservers.vdo.ninja
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(self "https://vdo.ninja"), microphone=(self "https://vdo.ninja"), speaker-selection=(self "https://vdo.ninja"), autoplay=(self "https://vdo.ninja"), fullscreen=(self "https://vdo.ninja"), display-capture=()

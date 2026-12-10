@@ -1,0 +1,106 @@
+// Guest page copy, English and Japanese. Labels, not sentences. Names of the show and its people
+// always come from data (shows/<key>.json or the desk's signed brand), never from this file.
+// English and Japanese keep the same keys (tests/js/guest-i18n.test.js).
+(function (root) {
+  'use strict';
+  var en = {
+    'lang.label': 'Language', 'skip': 'Skip to main content',
+    'brand.default': 'The studio',
+    'welcome.title': 'Join {show}', 'welcome.title.plain': 'Join the studio',
+    'name.label': 'Name', 'name.placeholder': 'Name', 'name.required': 'Enter your name',
+    'cam.label': 'Camera', 'mic.label': 'Microphone', 'spk.label': 'Speaker',
+    'preview.waiting': 'Waiting for permission', 'preview.nocam': 'No camera', 'preview.off': 'Camera off',
+    'meter.label': 'Microphone level', 'meter.ok': 'Microphone working',
+    'guide.label': 'Framing guide',
+    'speaker.test': 'Test', 'speaker.playing': 'Playing',
+    'notice.record': 'This conversation is recorded.',
+    'join': 'Join', 'join.audio': 'Join with audio only',
+    'retry': 'Try again',
+    'err.denied.title': 'Camera and microphone blocked', 'err.denied.body': 'Allow them in your browser, then try again.',
+    'err.camdenied.title': 'Camera blocked', 'err.camdenied.body': 'Allow it in your browser, then try again.',
+    'err.micdenied.title': 'Microphone blocked', 'err.micdenied.body': 'Allow it in your browser, then try again.',
+    'err.nomic.title': 'No microphone found', 'err.nomic.body': 'Connect one, then try again.',
+    'err.nocam.title': 'No camera found', 'err.nocam.body': 'You can join with audio only.',
+    'err.busy.title': 'Camera or microphone in use', 'err.busy.body': 'Close other apps that use them.',
+    'err.unsupported.title': 'Browser not supported', 'err.unsupported.body': 'Use Safari on iPhone, or Chrome or Edge.',
+    'err.generic.title': 'Camera and microphone did not start', 'err.generic.body': 'Check they are connected, then try again.',
+    'invalid.title': 'This link is incomplete', 'invalid.body': 'Ask the studio to send it again.',
+    'wait.title': 'Waiting for the studio',
+    'wait.back': 'The studio moved you back to waiting',
+    'wait.cam.none': 'Audio only', 'wait.equipment': 'Equipment', 'wait.leave': 'Leave',
+    'conn.label': 'Connection',
+    'row.lost': 'Not working', 'row.fix': 'Fix',
+    'conn.connecting': 'Connecting', 'conn.slow': 'Still connecting', 'conn.connected': 'Connected', 'conn.host': 'Studio online',
+    'desk.recording': 'The studio is recording', 'desk.starting': 'The studio is starting', 'desk.stopping': 'The studio is wrapping up',
+    'rec.recording': 'Recording', 'rec.studio': 'Studio recording',
+    'rec.starting': 'Starting', 'rec.stopping': 'Saving', 'rec.saving': 'Saving', 'rec.saved': 'Saved',
+    'rec.check': 'Studio is checking', 'rec.canceled': 'Canceled', 'rec.next': 'Next recording',
+    'status.offline': 'Offline', 'status.offline.hint': 'Check your internet', 'status.studio': 'Reconnecting',
+    'count.label': 'Recording starts in', 'count.aria': 'Recording starts in {n} seconds.', 'count.canceled': 'Countdown canceled',
+    'net.ok': 'Connected',
+    'ctl.mic.mute': 'Mute', 'ctl.mic.unmute': 'Unmute', 'ctl.mic.aria.on': 'Microphone on. Press to mute.', 'ctl.mic.aria.off': 'Microphone muted. Press to unmute.',
+    'ctl.cam.off': 'Camera off', 'ctl.cam.on': 'Camera on', 'ctl.cam.aria.on': 'Camera on. Press to turn it off.', 'ctl.cam.aria.off': 'Camera off. Press to turn it on.',
+    'ctl.settings': 'Settings', 'ctl.leave': 'Leave',
+    'view.label': 'View', 'view.wide': 'Wide view', 'view.grid': 'Individual view',
+    'tile.you': 'You', 'tile.studio': 'Studio', 'tile.muted': 'Muted',
+    'warn.mic': "Your mic isn't reaching the studio", 'warn.settings': 'Settings',
+    'settings.title': 'Equipment', 'settings.loading': 'Looking for devices', 'settings.none': 'Devices could not be read.', 'settings.close': 'Done',
+    'leave.title': 'Leave the recording?', 'leave.live': 'The studio is recording right now.',
+    'leave.stay': 'Stay', 'leave.confirm': 'Leave',
+    'ended.title': 'Call ended', 'ended.body': 'Thank you for joining.', 'ended.rejoin': 'Rejoin'
+  };
+  var ja = {
+    'lang.label': '言語', 'skip': 'メインコンテンツへ移動',
+    'brand.default': 'スタジオ',
+    'welcome.title': '{show}に参加', 'welcome.title.plain': 'スタジオに参加',
+    'name.label': 'お名前', 'name.placeholder': 'お名前', 'name.required': 'お名前を入力してください',
+    'cam.label': 'カメラ', 'mic.label': 'マイク', 'spk.label': 'スピーカー',
+    'preview.waiting': '許可を待っています', 'preview.nocam': 'カメラなし', 'preview.off': 'カメラはオフです',
+    'meter.label': 'マイクの音量', 'meter.ok': 'マイクは正常です',
+    'guide.label': '構図ガイド',
+    'speaker.test': 'テスト', 'speaker.playing': '再生中',
+    'notice.record': 'この会話は録音・録画されます。',
+    'join': '参加する', 'join.audio': '音声のみで参加',
+    'retry': 'もう一度',
+    'err.denied.title': 'カメラとマイクがブロックされています', 'err.denied.body': 'ブラウザで許可してから、もう一度お試しください。',
+    'err.camdenied.title': 'カメラがブロックされています', 'err.camdenied.body': 'ブラウザで許可してから、もう一度お試しください。',
+    'err.micdenied.title': 'マイクがブロックされています', 'err.micdenied.body': 'ブラウザで許可してから、もう一度お試しください。',
+    'err.nomic.title': 'マイクが見つかりません', 'err.nomic.body': '接続してから、もう一度お試しください。',
+    'err.nocam.title': 'カメラが見つかりません', 'err.nocam.body': '音声のみで参加できます。',
+    'err.busy.title': 'カメラかマイクが使用中です', 'err.busy.body': '使っているほかのアプリを閉じてください。',
+    'err.unsupported.title': 'このブラウザは非対応です', 'err.unsupported.body': 'iPhone は Safari、それ以外は Chrome か Edge をお使いください。',
+    'err.generic.title': 'カメラとマイクを開始できません', 'err.generic.body': '接続を確認して、もう一度お試しください。',
+    'invalid.title': 'このリンクは正しくありません', 'invalid.body': 'スタジオにもう一度送ってもらってください。',
+    'wait.title': 'スタジオの準備を待っています',
+    'wait.back': 'スタジオから待機に戻されました',
+    'wait.cam.none': '音声のみ', 'wait.equipment': '機材設定', 'wait.leave': '退出',
+    'conn.label': '接続',
+    'row.lost': '動作していません', 'row.fix': '設定',
+    'conn.connecting': '接続しています', 'conn.slow': '接続に時間がかかっています', 'conn.connected': '接続済み', 'conn.host': 'スタジオ接続済み',
+    'desk.recording': 'スタジオは収録中です', 'desk.starting': 'スタジオは準備中です', 'desk.stopping': 'スタジオは終了処理中です',
+    'rec.recording': '録画中', 'rec.studio': 'スタジオ録画中',
+    'rec.starting': '開始中', 'rec.stopping': '保存中', 'rec.saving': '保存中', 'rec.saved': '保存済み',
+    'rec.check': 'スタジオで確認中', 'rec.canceled': '中止', 'rec.next': '次の収録',
+    'status.offline': 'オフライン', 'status.offline.hint': '接続を確認してください', 'status.studio': '再接続中',
+    'count.label': '収録開始まで', 'count.aria': '収録開始まで、あと{n}秒です。', 'count.canceled': 'カウントダウンを中止しました',
+    'net.ok': '接続済み',
+    'ctl.mic.mute': 'ミュート', 'ctl.mic.unmute': 'ミュート解除', 'ctl.mic.aria.on': 'マイクはオンです。押すとミュートします。', 'ctl.mic.aria.off': 'マイクはミュート中です。押すと解除します。',
+    'ctl.cam.off': 'カメラオフ', 'ctl.cam.on': 'カメラオン', 'ctl.cam.aria.on': 'カメラはオンです。押すとオフにします。', 'ctl.cam.aria.off': 'カメラはオフです。押すとオンにします。',
+    'ctl.settings': '設定', 'ctl.leave': '退出',
+    'view.label': '表示', 'view.wide': 'ワイド', 'view.grid': '個別',
+    'tile.you': 'あなた', 'tile.studio': 'スタジオ', 'tile.muted': 'ミュート',
+    'warn.mic': 'マイクの音がスタジオに届いていません', 'warn.settings': '設定',
+    'settings.title': '機材設定', 'settings.loading': '機器を探しています', 'settings.none': '機器を読み込めませんでした。', 'settings.close': '完了',
+    'leave.title': '退出しますか？', 'leave.live': '現在、スタジオは収録中です。',
+    'leave.stay': '続ける', 'leave.confirm': '退出',
+    'ended.title': '通話は終了しました', 'ended.body': 'ご参加ありがとうございました。', 'ended.rejoin': 'もう一度参加'
+  };
+  var tables = { en: en, ja: ja };
+  function t(lang, key, vars) {
+    var s = (tables[lang] && tables[lang][key]) || en[key] || key;
+    if (vars) s = s.replace(/\{(\w+)\}/g, function (m, k) { return vars[k] === undefined ? m : vars[k]; });
+    return s;
+  }
+  root.GuestI18n = { t: t, tables: tables, languages: ['ja', 'en'] };
+  if (typeof module !== 'undefined' && module.exports) module.exports = root.GuestI18n;
+})(typeof window !== 'undefined' ? window : globalThis);

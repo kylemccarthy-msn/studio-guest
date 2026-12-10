@@ -1,0 +1,25 @@
+{
+  "guest_page": "https://vdo.ninja/",
+  "guest_params": [
+    [
+      "quality",
+      "0"
+    ],
+    [
+      "proaudio",
+      null
+    ],
+    [
+      "outboundaudiobitrate",
+      "128"
+    ],
+    [
+      "label",
+      null
+    ],
+    [
+      "hold",
+      null
+    ]
+  ]
+}
