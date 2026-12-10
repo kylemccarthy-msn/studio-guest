@@ -252,14 +252,16 @@
   // The page's own "this tab had joined" record (sessionStorage: this tab only, gone when it closes). After a
   // refresh the page goes straight back to the call with the same name and devices, as the stock link's
   // &autostart did, instead of the device check (a refresh mid-take used to stop at the welcome screen until
-  // the guest pressed Join again: found by devtools/guest_e2e.mjs). -> {name, cam, mic, spk, audioOnly} or null
-  // (nothing kept, another room, or not a record of ours).
+  // the guest pressed Join again: found by devtools/guest_e2e.mjs). -> {name, cam, mic, spk, micPin, spkPin, audioOnly}
+  // or null (nothing kept, another room, or not a record of ours). micPin/spkPin: the guest picked that microphone /
+  // speaker themselves (else the page follows the computer's default; a record without them follows: devicePin).
   function rejoinRecord(raw, room) {
     let r;
     try { r = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { return null; }
     if (!r || typeof r !== 'object' || !room || r.r !== room || typeof r.name !== 'string' || !r.name.trim()) return null;
     const label = (x) => (typeof x === 'string' ? x.slice(0, 200) : '');
-    return { name: r.name.trim().slice(0, 40), cam: label(r.cam), mic: label(r.mic), spk: label(r.spk), audioOnly: r.audioOnly === true };
+    return { name: r.name.trim().slice(0, 40), cam: label(r.cam), mic: label(r.mic), spk: label(r.spk),
+      micPin: r.micPin === true && !!label(r.mic), spkPin: r.spkPin === true && !!label(r.spk), audioOnly: r.audioOnly === true };
   }
 
   // ── the page's own capture, per screen (review 7d89794 C1, I1) ──
@@ -304,7 +306,85 @@
     return Math.min(60000, 3000 * Math.pow(2, Math.min(n - 1, 10)));
   }
 
-  const api = { createSession, verifyEnvelope, createTracker, reduce, viewOf, emptyModel, b64urlDecode, rejoinRecord, isIOS, capturePlan, sdkEndpoint, sdkRetryDelay, FRESH_MS, LEVELS_FRESH_MS, PHASES };
+  // ── following the computer's microphone and speaker (live test 2026-12-10) ──
+  // A guest who leaves the choice alone FOLLOWS the computer: headphones plugged in or out move the call with them. Only a
+  // device the guest picked themselves is pinned (by label: ids differ per origin). Why: the call frame used to be handed
+  // the label it opened ("Default - MacBook Pro Microphone"); when the computer's default changes that label stops
+  // existing, and a frame handed a label that matches no device opens NO microphone at all (measured: Chrome 158 with
+  // VDO.Ninja, `&audiodevice=<a label no device has>`), so every later open of the frame came back silent.
+  //
+  // devices: an enumerateDevices()-like list [{kind, deviceId, label}]: the call frame's own (from {getDeviceList}, the
+  // frame's ids). Chrome lists the system default as an entry of its own, deviceId 'default', label "Default - <name>";
+  // Safari and Firefox list the default first.
+  //
+  //   inputsOf(devices, kind)       the entries VDO.Ninja numbers for changeAudioDevice, 1-based (duplicate ids dropped,
+  //                                 as its own list does: vdo-src lib.js gotDevices2) -> [{index, deviceId, label}]
+  //   systemDefault(devices, kind)  the system default {index, deviceId, label}, or null (none, or no labels yet)
+  //   devicePin(chosenId, explicit, label) -> {follow, label}: follow, unless the guest picked a device that is not the
+  //                                 'default' entry themselves
+  //   frameDeviceParams(mic, spk, sinkSupported) -> [[key, value]] for the call frame's URL
+  //   followPlan(devices, kind, pin, state) -> {action: 'none'|'switch', index?, deviceId?, label?, state}
+  //   micRecoverDue(reason, nowMs, lastMs) -> boolean: the frame's microphone went; try again, but not too often
+  function inputsOf(devices, kind) {
+    const seen = new Set(), out = [];
+    (Array.isArray(devices) ? devices : []).forEach((d) => {
+      if (!d || d.kind !== kind) return;
+      const id = typeof d.deviceId === 'string' ? d.deviceId : '';
+      if (id && seen.has(id)) return;
+      if (id) seen.add(id);
+      out.push({ index: out.length + 1, deviceId: id, label: typeof d.label === 'string' ? d.label : '' });
+    });
+    return out;
+  }
+  function systemDefault(devices, kind) {
+    const list = inputsOf(devices, kind);
+    const d = list.find((x) => x.deviceId === 'default') || list[0];
+    return d && d.label ? d : null;
+  }
+  function devicePin(chosenId, explicit, label) {
+    const l = typeof label === 'string' ? label : '';
+    const follow = !explicit || !chosenId || chosenId === 'default' || !l;
+    return { follow, label: follow ? '' : l };
+  }
+  // Following: `audiodevice=default` (VDO opens the system default: its first entry, which is Chrome's 'default') and no
+  // `outputdevice` (the browser's default output follows the computer by itself). Pinned: the label, as before.
+  function frameDeviceParams(mic, spk, sinkSupported) {
+    const out = [['audiodevice', mic && !mic.follow && mic.label ? mic.label : 'default']];
+    if (sinkSupported && spk && !spk.follow && spk.label) out.push(['outputdevice', spk.label]);
+    return out;
+  }
+  // One look at the device list after a change, for one kind. state: {defaultLabel, fallback} as returned last time
+  // ({} the first time). Following: switch to the default when the computer's default is another device than last time
+  // (the first look only notes it). Pinned: nothing while that device is there; gone -> the default (fallback, and
+  // following the default from then on); back -> the guest's own device again. A speaker that follows needs nothing:
+  // the browser's default output follows the computer.
+  function followPlan(devices, kind, pin, state) {
+    const st = { defaultLabel: (state && state.defaultLabel) || '', fallback: !!(state && state.fallback) };
+    const list = inputsOf(devices, kind), def = systemDefault(devices, kind);
+    const none = (s) => ({ action: 'none', state: s });
+    if (!list.some((d) => d.label)) return none(st);       // no devices, or no labels (no permission): nothing is known
+    const to = (d, s) => ({ action: 'switch', index: d.index, deviceId: d.deviceId, label: d.label, state: s });
+    const seen = def ? def.label : '';
+    if (pin && !pin.follow && pin.label) {
+      const mine = list.find((d) => d.label === pin.label);
+      if (mine) return st.fallback ? to(mine, { defaultLabel: seen, fallback: false }) : none({ defaultLabel: seen, fallback: false });
+      if (!def) return none({ defaultLabel: '', fallback: st.fallback });
+      if (!st.fallback || st.defaultLabel !== seen) return to(def, { defaultLabel: seen, fallback: true });
+      return none({ defaultLabel: seen, fallback: true });
+    }
+    if (kind === 'audiooutput' || !def) return none({ defaultLabel: seen, fallback: false });
+    if (st.defaultLabel && st.defaultLabel !== seen) return to(def, { defaultLabel: seen, fallback: false });
+    return none({ defaultLabel: seen, fallback: false });
+  }
+  // reason 'ended': our own capture of the same microphone ended (the device went away); 'silent': the call's own level
+  // of what it sends stayed at zero while our capture heard speech. At most one try per 4 s (ended) / 20 s (silent).
+  function micRecoverDue(reason, nowMs, lastMs) {
+    const gap = reason === 'ended' ? 4000 : 20000;
+    return !(Number(lastMs) > 0) || Number(nowMs) - Number(lastMs) >= gap;
+  }
+
+  const api = { createSession, verifyEnvelope, createTracker, reduce, viewOf, emptyModel, b64urlDecode, rejoinRecord, isIOS, capturePlan, sdkEndpoint, sdkRetryDelay,
+    inputsOf, systemDefault, devicePin, frameDeviceParams, followPlan, micRecoverDue, FRESH_MS, LEVELS_FRESH_MS, PHASES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GuestCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

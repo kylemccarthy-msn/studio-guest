@@ -49,7 +49,10 @@
     micMuted: false, camMuted: false, deskUuid: '', viewPref: 'wide',
     backNote: false, canceledShown: 0, nextShownAt: 0, nextLabelUntil: 0, countdownAnnounced: false, lastRecSaid: '',
     localLost: { cam: false, mic: false }, wantLocal: false,
-    core: null, events: []
+    // The microphone and speaker FOLLOW the computer's default unless the guest picked one (GuestCore.devicePin);
+    // follow: the last device-change look per kind (GuestCore.followPlan); micRecoverAt: the last re-open of the frame's mic.
+    micPin: { follow: true, label: '' }, spkPin: { follow: true, label: '' }, follow: { mic: {}, spk: {} }, micRecoverAt: 0,
+    core: null, events: [], devEvents: []
   };
 
   // ── i18n ──────────────────────────────────────────────────────────────────────────────────
@@ -239,9 +242,11 @@
     if (pick) sel.value = pick.deviceId;
     return list.length;
   }
-  function remembered() { return jget(ls('psn_devices')) || {}; }
+  // Remembered for the next visit: the camera, and a microphone / speaker only when the guest picked it (else the next
+  // visit follows the computer too). A new key: the old one kept whatever was selected, the default included.
+  function remembered() { return jget(ls('psn_devices2')) || {}; }
   function rememberDevices() {
-    ls('psn_devices', JSON.stringify({ cam: S.camLabel, mic: S.micLabel, spk: S.spkLabel }));
+    ls('psn_devices2', JSON.stringify({ cam: S.camLabel, mic: S.micPin.follow ? '' : S.micPin.label, spk: S.spkPin.follow ? '' : S.spkPin.label }));
     if (ss('psn_joined')) keepJoined();   // a device changed in the call is the one a refresh comes back with
   }
   function selectedLabel(sel) { var o = sel.selectedOptions && sel.selectedOptions[0]; return o ? o.textContent : ''; }
@@ -255,7 +260,14 @@
   function watchTracks(stream) {
     stream.getTracks().forEach(function (tr) {
       var kind = tr.kind === 'video' ? 'cam' : 'mic';
-      tr.addEventListener('ended', function () { if (M.stream === stream) { S.localLost[kind] = true; renderWaiting(); } });
+      tr.addEventListener('ended', function () {
+        if (M.stream !== stream) return;
+        // Joined: our microphone and the call's are the same device. It went (unplugged, or the computer switched):
+        // the call is moved to the microphone it should use now, and ours follows (recoverMic). "Lost" is said only when
+        // no microphone is left at all (checkDevicesGone).
+        if (kind === 'mic' && (S.screen === 'waiting' || S.screen === 'call')) { recoverMic('ended'); checkDevicesGone(); return; }
+        S.localLost[kind] = true; renderWaiting();
+      });
       tr.addEventListener('mute', function () { renderWaiting(); });
       tr.addEventListener('unmute', function () { renderWaiting(); });
     });
@@ -272,6 +284,7 @@
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.isSecureContext && location.hostname !== 'localhost') {
       clearTimeout(M.pendingTimer); M.pending = false; S.cam = S.mic = 'unsupported'; S.problem = problemFor('unsupported', 'unsupported'); renderWelcome(); return;
     }
+    if (fresh) { S.micPin = GC.devicePin('', false, ''); S.spkPin = GC.devicePin('', false, ''); }
     var r = await acquire(fresh ? '' : S.camId, fresh ? '' : S.micId);
     if (gen !== M.gen || !S.wantLocal) { stopTracks(r.stream); if (gen === M.gen) M.pending = false; return; }
     clearTimeout(M.pendingTimer); M.pending = false;
@@ -297,6 +310,8 @@
     if (!S.appliedRemembered) {
       S.appliedRemembered = true;
       var cam = vt && mem.cam && selectOptionByLabel($('cam'), mem.cam), mic = at && mem.mic && selectOptionByLabel($('mic'), mem.mic);
+      if (mic) S.micPin = GC.devicePin($('mic').value, true, selectedLabel($('mic')));          // picked on an earlier visit
+      if (mem.spk && selectOptionByLabel($('spk'), mem.spk)) S.spkPin = GC.devicePin($('spk').value, true, selectedLabel($('spk')));
       if ((cam && $('cam').value !== S.camId) || (mic && $('mic').value !== S.micId)) {
         S.camId = vt ? $('cam').value : ''; S.micId = at ? $('mic').value : ''; return startPreview();
       }
@@ -345,7 +360,8 @@
   async function startMicCapture() {
     var gen = ++M.gen; stopPreview(); M.pending = true;
     var devices = []; try { devices = await navigator.mediaDevices.enumerateDevices(); } catch (e) { /* ignore */ }
-    var id = S.micId; var d = devices.find(function (x) { return x.kind === 'audioinput' && x.label && x.label === S.micLabel; }); if (d) id = d.deviceId;
+    // following the computer: its default microphone (no device id), as the call frame does; picked: that one, by label
+    var id = '', d = !S.micPin.follow && devices.find(function (x) { return x.kind === 'audioinput' && x.label && x.label === S.micPin.label; }); if (d) id = d.deviceId;
     var a = Object.assign({}, AUDIO_BASE); if (id) a.deviceId = { exact: id };
     var st = null;
     try { st = await gum({ audio: a }); } catch (e) { try { st = await gum({ audio: AUDIO_BASE }); } catch (e2) { st = null; } }
@@ -473,8 +489,8 @@
     });
     parts.push('label=' + enc($('name').value.trim()), 'push=' + enc(S.streamId), 'autostart');
     if (S.audioOnly) parts.push('videodevice=0'); else parts.push('webcam', 'videodevice=' + enc(S.camLabel));
-    if (S.micLabel) parts.push('audiodevice=' + enc(S.micLabel));
-    if (S.spkLabel && SINK) parts.push('outputdevice=' + enc(S.spkLabel));
+    // the microphone and speaker: the computer's default unless the guest picked one (GuestCore.frameDeviceParams)
+    GC.frameDeviceParams(S.micPin, S.spkPin, SINK).forEach(function (kv) { parts.push(enc(kv[0]) + '=' + enc(kv[1])); });
     parts.push('cleanoutput', 'novideo', 'iframetarget=' + enc(location.origin), 'ln=' + S.lang);   // novideo: this frame receives voices only; the pictures are the SDK viewers' (see "the call stage")   // labels, borders and meters are ours (the tile layer), not the frame's
     S.frameOrigin = page.origin;
     return page.origin + page.pathname + '?' + parts.join('&');
@@ -509,6 +525,14 @@
     cmd({ style: HOLD_CSS + LOOK_CSS });
     sendSelfLayout();
     if (IOS) cmd({ getLoudness: true });
+    S.follow = { mic: {}, spk: {} };   // a (re)loaded frame opened its devices from its URL: start over from what it sees
+    firstLook(S.frame, 0);
+  }
+  // The first look notes the computer's defaults and moves a picked device that is gone (a refresh after the device
+  // went). The frame names its devices only once it has opened its camera or microphone: asked again until it does.
+  function firstLook(f, n) {
+    if (S.frame !== f || n > 12) return;
+    followDevices().then(function (seen) { if (!seen) setTimeout(function () { firstLook(f, n + 1); }, 2500); });
   }
   function frameReloaded() {
     S.conn = 'connecting'; S.micMuted = S.camMuted = false; S.deskUuid = ''; S.joinedAt = Date.now();
@@ -619,6 +643,7 @@
   }
   function renderWaiting() {
     if (S.screen !== 'waiting') return;
+    placeWaitFrameSoon();   // rows or language may have moved the preview box (re-placed on the next frame)
     var v = S.view, now = Date.now();
     // The picture is the held call frame laid over this box (placeWaitFrame); the note shows only when there is none.
     var noteText = S.audioOnly ? t('preview.nocam') : S.localLost.cam ? t('preview.off') : '';
@@ -1090,6 +1115,7 @@
     var from = Math.max(C.ownNonZeroAt, C.zeroFrom);
     var warn = !IOS && !S.micMuted && trackLive(localTrack('mic')) && C.ownSeenAt > now - 2000 && now - from >= 3000 && C.capLoudAt > from;
     if (warn !== C.warn) { setWarn(warn); if (warn) say(t('warn.mic')); }
+    if (warn) recoverMic('silent');      // and the call's microphone is opened again (at most every 20 s)
   }
 
   // The not-reaching warning: a bar under the header; the stage (and our tile layer) move down by its height while it is up.
@@ -1135,42 +1161,90 @@
     var list = (r && r.deviceList) || [];
     $('dlg-settings-loading').hidden = list.length > 0;
     $('dlg-settings-loading').textContent = t('settings.none');
-    var cams = list.filter(function (d) { return d.kind === 'videoinput'; }), mics = list.filter(function (d) { return d.kind === 'audioinput'; }), spks = list.filter(function (d) { return d.kind === 'audiooutput'; });
+    var cams = list.filter(function (d) { return d.kind === 'videoinput'; }), mics = GC.inputsOf(list, 'audioinput'), spks = GC.inputsOf(list, 'audiooutput');
     function fill(sel, items, valueOf, current, label) {
       sel.textContent = '';
-      items.forEach(function (d, i) { var o = document.createElement('option'); o.value = String(valueOf(d, i)); o.textContent = d.label || (label + ' ' + (i + 1)); sel.appendChild(o); });
+      items.forEach(function (d, i) { var o = document.createElement('option'); o.value = String(valueOf(d, i)); o.dataset.id = d.deviceId || ''; o.textContent = d.label || (label + ' ' + (i + 1)); sel.appendChild(o); });
       var idx = items.findIndex(function (d) { return current && (d.label === current || d.label.indexOf(current) >= 0 || current.indexOf(d.label) >= 0); });
       if (idx >= 0) sel.selectedIndex = idx;
     }
+    // A microphone / speaker that follows the computer shows the computer's default (Chrome's "Default - …" entry).
+    var micDef = GC.systemDefault(list, 'audioinput'), spkDef = GC.systemDefault(list, 'audiooutput');
     fill($('s-cam'), cams, function (d, i) { return i; }, S.camLabel, 'Camera');
-    fill($('s-mic'), mics, function (d, i) { return i + 1; }, S.micLabel, 'Microphone');
-    fill($('s-spk'), spks, function (d) { return d.deviceId; }, S.spkLabel, 'Speaker');
+    fill($('s-mic'), mics, function (d) { return d.index; }, S.micPin.follow ? (micDef ? micDef.label : '') : S.micPin.label, 'Microphone');   // VDO's own numbering (GuestCore.inputsOf)
+    fill($('s-spk'), spks, function (d) { return d.deviceId; }, S.spkPin.follow ? (spkDef ? spkDef.label : '') : S.spkPin.label, 'Speaker');
     $('s-cam').closest('.field').hidden = S.audioOnly || !cams.length;
     $('s-mic').closest('.field').hidden = !mics.length;
     $('s-spk-field').hidden = !SINK || !spks.length;
   }
   function wireSettings() {
     $('s-cam').onchange = function () { cmd({ changeVideoDevice: Number(this.value) }); S.camLabel = selectedLabel(this); S.localLost.cam = false; rememberDevices(); renderWaiting(); placeWaitFrame(); };
-    $('s-mic').onchange = function () { cmd({ changeAudioDevice: Number(this.value) }); S.micLabel = selectedLabel(this); if (IOS) S.localLost.mic = false; rememberDevices(); restartLocal(); renderWaiting(); };
-    $('s-spk').onchange = function () { cmd({ changeAudioOutputDevice: this.value }); S.spkLabel = selectedLabel(this); rememberDevices(); };
+    // A pick here pins that device; picking the computer's default ("Default - …") follows the computer again.
+    $('s-mic').onchange = function () {
+      var o = this.selectedOptions[0]; cmd({ changeAudioDevice: Number(this.value) });
+      S.micLabel = selectedLabel(this); S.micPin = GC.devicePin(o ? o.dataset.id : '', true, S.micLabel); S.follow.mic = {};
+      S.localLost.mic = false; rememberDevices(); restartLocal(); renderWaiting();
+    };
+    $('s-spk').onchange = function () {
+      var o = this.selectedOptions[0]; cmd({ changeAudioOutputDevice: this.value });
+      S.spkLabel = selectedLabel(this); S.spkPin = GC.devicePin(o ? o.dataset.id : '', true, S.spkLabel); S.follow.spk = {}; rememberDevices();
+    };
   }
   // A device changed in the waiting room or the call (the frame switches it itself): our level follows the microphone
-  // (found by label: ids differ per origin). Never a camera of ours (review C1), and nothing at all on iOS (I1).
+  // (the computer's default, or the one picked, by label: ids differ per origin). Never a camera of ours (review C1), and
+  // nothing at all on iOS (I1).
   function restartLocal() {
     if ((S.screen !== 'waiting' && S.screen !== 'call') || !S.wantLocal || !GC.capturePlan(S.screen, IOS).audio) return;
     C.zeroFrom = performance.now(); startMicCapture();
   }
-  // Waiting room and call: no camera of ours to notice a camera that goes, so the device list is asked (by label).
+  // Waiting room and call: no camera of ours to notice a camera that goes, so the device list is asked (by label). The
+  // microphone is "lost" only when none is left: one that goes is replaced by the computer's default (followDevices).
   async function checkDevicesGone() {
     if ((S.screen !== 'waiting' && S.screen !== 'call') || !navigator.mediaDevices) return;
     var devices = []; try { devices = await navigator.mediaDevices.enumerateDevices(); } catch (e) { return; }
     var named = devices.filter(function (d) { return d.label; });
     if (!named.length) return;                     // no labels (no permission now): nothing can be said
     var has = function (kind, label) { return !label || named.some(function (d) { return d.kind === kind && d.label === label; }); };
-    var camGone = !S.audioOnly && !has('videoinput', S.camLabel), micGone = !has('audioinput', S.micLabel);
-    var changed = camGone !== S.localLost.cam || (micGone && !S.localLost.mic);
-    S.localLost.cam = camGone; if (micGone) S.localLost.mic = true;
+    var camGone = !S.audioOnly && !has('videoinput', S.camLabel), micGone = !named.some(function (d) { return d.kind === 'audioinput'; });
+    var changed = camGone !== S.localLost.cam || micGone !== S.localLost.mic;
+    S.localLost.cam = camGone; S.localLost.mic = micGone;
     if (changed) { renderWaiting(); placeWaitFrame(); }
+  }
+  // Headphones in or out, a microphone unplugged: the call follows the computer (or comes back to the device the guest
+  // picked), decided on the call frame's own device list (GuestCore.followPlan). iOS moves the sound itself (its one
+  // capture follows the route), so the microphone is left alone there.
+  var followBusy = false;
+  async function followDevices() {
+    if (!S.frame || (S.screen !== 'waiting' && S.screen !== 'call') || followBusy) return false;
+    followBusy = true;
+    try {
+      var r = await ask({ getDeviceList: true }, 5000), list = r && Array.isArray(r.deviceList) ? r.deviceList : null;
+      if (!list || !S.frame || !GC.systemDefault(list, 'audioinput')) return false;   // no named microphone yet
+      if (!IOS) {
+        var m = GC.followPlan(list, 'audioinput', S.micPin, S.follow.mic); S.follow.mic = m.state;
+        if (m.action === 'switch') { cmd({ changeAudioDevice: m.index }); S.micLabel = m.label; S.micRecoverAt = Date.now(); restartLocal(); if (DEBUG) S.devEvents.push('mic:follow->' + m.index); }
+      }
+      var o = GC.followPlan(list, 'audiooutput', S.spkPin, S.follow.spk); S.follow.spk = o.state;
+      if (o.action === 'switch' && SINK) { cmd({ changeAudioOutputDevice: o.deviceId }); S.spkLabel = o.label; if (DEBUG) S.devEvents.push('spk:follow'); }
+      return true;
+    } finally { followBusy = false; }
+  }
+  // The call's microphone went (our capture of the same device ended), or the call sends silence while our capture hears
+  // the guest: open it again in the frame, on the device it should use now (the computer's default, or the picked one
+  // while it is there). Not too often (GuestCore.micRecoverDue); our own capture follows.
+  async function recoverMic(reason) {
+    if (!S.frame || IOS || (S.screen !== 'waiting' && S.screen !== 'call') || S.micMuted) return;
+    var now = Date.now(); if (!GC.micRecoverDue(reason, now, S.micRecoverAt)) return;
+    S.micRecoverAt = now;
+    var r = await ask({ getDeviceList: true }, 5000), list = r && Array.isArray(r.deviceList) ? r.deviceList : null;
+    if (!list || !S.frame) return;
+    var mics = GC.inputsOf(list, 'audioinput'), def = GC.systemDefault(list, 'audioinput');
+    var mine = !S.micPin.follow && mics.find(function (d) { return d.label === S.micPin.label; }), to = mine || def;
+    if (!to) return;
+    if (DEBUG) S.devEvents.push('mic:' + reason + '->' + to.index);
+    cmd({ changeAudioDevice: to.index }); S.micLabel = to.label;
+    S.follow.mic = { defaultLabel: def ? def.label : '', fallback: !S.micPin.follow && !mine };
+    restartLocal();
   }
   function askLeave() {
     var live = S.view && !S.view.stale && S.view.phase === 'recording';
@@ -1181,7 +1255,8 @@
   function rejoin() { keepJoined(); show('waiting'); loadFrame(); }
   // This tab joined: a refresh goes straight back to the call (GuestCore.rejoinRecord), not the device check.
   function keepJoined() {
-    ss('psn_joined', JSON.stringify({ r: S.link.r, name: S.myName, cam: S.camLabel, mic: S.micLabel, spk: S.spkLabel, audioOnly: S.audioOnly }));
+    ss('psn_joined', JSON.stringify({ r: S.link.r, name: S.myName, cam: S.camLabel, mic: S.micPin.follow ? S.micLabel : S.micPin.label, spk: S.spkPin.follow ? S.spkLabel : S.spkPin.label,
+      micPin: !S.micPin.follow, spkPin: !S.spkPin.follow, audioOnly: S.audioOnly }));
   }
   function startCall() {
     S.core = GC.createSession({ showKey: S.link.s, publicKey: S.link.k, streamId: S.streamId, now: function () { return Date.now(); } });
@@ -1206,7 +1281,7 @@
   function renderDebug() {
     var el = $('debug'); el.hidden = false;
     var src = (S.frameSrc || '').replace(/(room|password)=[^&]*/g, '$1=…');
-    el.textContent = JSON.stringify({ screen: S.screen, conn: S.conn, host: S.host, lang: S.lang, audioOnly: S.audioOnly, micMuted: S.micMuted, camMuted: S.camMuted, frame: src, events: S.events.slice(-12), view: S.view }, null, 1);
+    el.textContent = JSON.stringify({ screen: S.screen, conn: S.conn, host: S.host, lang: S.lang, audioOnly: S.audioOnly, micMuted: S.micMuted, camMuted: S.camMuted, frame: src, events: S.events.slice(-12), devices: S.devEvents.slice(-12), view: S.view }, null, 1);
   }
 
   // ── boot ──────────────────────────────────────────────────────────────────────────────────
@@ -1235,8 +1310,9 @@
     $('join-form').addEventListener('submit', onJoin);
     $('name').addEventListener('input', function () { $('name-error').hidden = true; this.removeAttribute('aria-invalid'); });
     $('cam').addEventListener('change', function () { S.camId = this.value; S.camLabel = selectedLabel(this); rememberDevices(); startPreview(); });
-    $('mic').addEventListener('change', function () { S.micId = this.value; S.micLabel = selectedLabel(this); rememberDevices(); startPreview(); });
-    $('spk').addEventListener('change', function () { S.spkId = this.value; S.spkLabel = selectedLabel(this); rememberDevices(); });
+    // the guest's own pick pins that device; the "Default - …" entry (or leaving it alone) follows the computer
+    $('mic').addEventListener('change', function () { S.micId = this.value; S.micLabel = selectedLabel(this); S.micPin = GC.devicePin(this.value, true, S.micLabel); rememberDevices(); startPreview(); });
+    $('spk').addEventListener('change', function () { S.spkId = this.value; S.spkLabel = selectedLabel(this); S.spkPin = GC.devicePin(this.value, true, S.spkLabel); rememberDevices(); });
     $('spk-test').addEventListener('click', function () { playChime(this, $('spk-test-label'), $('spk').value); });
     $('s-spk-test').addEventListener('click', function () { playChime(this, $('s-spk-test-label'), sinkIdForLabel(selectedLabel($('s-spk')))); });
     $('retry').addEventListener('click', function () { startPreview(true); });
@@ -1271,7 +1347,10 @@
     document.querySelectorAll('[data-fix]').forEach(function (b) { b.addEventListener('click', openSettings); });
     wireSettings();
     window.addEventListener('online', renderCall); window.addEventListener('offline', renderCall);
-    if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', function () { if (S.screen === 'welcome' && S.mic === 'ok') refreshDevices(); else checkDevicesGone(); });
+    if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', function () {
+      if (S.screen === 'welcome' && S.mic === 'ok') refreshDevices();
+      else { checkDevicesGone(); followDevices(); }
+    });
     var resume = function () { if (M.ctx && M.ctx.state === 'suspended') M.ctx.resume().catch(function () {}); };
     ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) { document.addEventListener(ev, resume, { passive: true }); });
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && (S.screen === 'waiting' || S.screen === 'call')) wakeLock(true); });
@@ -1281,6 +1360,7 @@
     if (back) {                      // refreshed after joining: back to the call with the same name and devices
       $('name').value = back.name; S.myName = back.name;
       S.camLabel = back.cam; S.micLabel = back.mic; S.spkLabel = back.spk; S.audioOnly = back.audioOnly;
+      S.micPin = GC.devicePin(back.micPin ? 'picked' : '', back.micPin, back.mic); S.spkPin = GC.devicePin(back.spkPin ? 'picked' : '', back.spkPin, back.spk);
       S.cam = back.audioOnly ? 'missing' : 'ok'; S.mic = 'ok';
       startCall();
       return;
